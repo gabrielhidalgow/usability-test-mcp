@@ -11,6 +11,8 @@ export const capabilitySchema = z.enum([
   'formSubmission', 'accountCreation', 'communication', 'publicPosting',
   'deletion', 'accountClosure', 'payment',
 ]);
+export const deviceSchema = z.enum(['desktop', 'mobile']);
+export type Device = z.infer<typeof deviceSchema>;
 export const personaSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]{1,60}$/).optional(),
   name: z.string().min(1).max(80).default('Participant'),
@@ -20,6 +22,7 @@ export const personaSchema = z.strictObject({
   basis: z.enum(['owner-research', 'assumption', 'unspecified']).optional(),
   informationNeeds: z.array(z.string().min(1).max(300)).max(10).optional(),
   constraints: z.array(z.string().max(300)).max(10).default([]),
+  device: deviceSchema.optional(),
 });
 export const discoveryIdSchema = z.string().regex(/^discovery-[0-9a-f-]{36}$/);
 export const handoffSchema = z.strictObject({ discoveryId: discoveryIdSchema, context: z.enum(['shared', 'host-reported fresh', 'unknown']), startingStateConfirmed: z.boolean().optional() });
@@ -79,7 +82,7 @@ export const sessionBaseSchema = z.strictObject({
   rerun: rerunSchema.optional(),
   exercise: z.enum(['task', 'first-impression']).default('task'),
   focus: focusSchema.optional(),
-  viewport: z.enum(['desktop', 'mobile']).default('desktop'),
+  viewport: deviceSchema.default('desktop'),
   accessibilityChecks: z.boolean().default(true),
   interactionMode: z.enum(['standard', 'keyboard']).default('standard'),
   testEnvironment: z.boolean().default(false),
@@ -99,11 +102,27 @@ export const sessionInputSchema = sessionBaseSchema.refine(validTarget,
   x => x.testEnvironment || x.allowedCapabilities.length === 0,
   'Capability overrides require testEnvironment: true',
 );
+/**
+ * The device a participant can actually use. Web can show either; a design only has the frames it was
+ * imported with, and a native run uses its prepared test device. Frames are never scaled to fake another device.
+ */
+export function resolveDevice(input: { platform: 'web' | 'native' | 'prototype'; viewport: Device; persona: { device?: Device | undefined } }): { device: Device; unavailable?: Device } {
+  if (input.platform === 'web') return { device: input.persona.device ?? input.viewport };
+  const device = input.platform === 'native' ? 'mobile' : input.viewport;
+  return input.persona.device && input.persona.device !== device ? { device, unavailable: input.persona.device } : { device };
+}
+export function deviceLimitation(input: { platform: 'web' | 'native' | 'prototype'; persona: { name: string } }, device: Device, unavailable: Device): string {
+  const name = (d: Device) => d === 'mobile' ? 'phone' : 'desktop';
+  const why = input.platform === 'native' ? 'native runs use the prepared test device' : `this design has no ${unavailable} frames`;
+  return `${input.persona.name}'s ${name(unavailable)} profile ran on ${name(device)} because ${why}; ${name(unavailable)} behaviour was not tested.`;
+}
 export const roundInputSchema = sessionBaseSchema.omit({ persona: true }).extend({
   personas: z.array(personaSchema).min(1).max(5).optional(),
   participantCount: z.number().int().min(1).max(5).default(3),
   personaContext: z.string().min(1).max(2000).default('A first-time visitor pursuing the supplied goal'),
-}).refine(x => (x.platform === 'web' && !x.native && isHttpUrlWithoutCredentials(x.target)) || (x.platform === 'prototype' && PROTOTYPE_ID.test(x.target) && !x.accessibilityChecks && x.interactionMode === 'standard' && x.allowedCapabilities.length === 0), 'Rounds support web targets and imported prototypes (without axe scans)').refine(x => x.exercise === 'task', 'First-impression exercises are single sessions and are never pooled into rounds').refine(x => x.testEnvironment || x.allowedCapabilities.length === 0,
+  phoneParticipants: z.number().int().min(0).max(4).default(0),
+}).refine(x => x.phoneParticipants === 0 || (x.platform === 'web' && !x.personas && x.phoneParticipants < x.participantCount),
+  'phoneParticipants needs a web round of generated profiles with at least one participant left on desktop; set device on each profile when supplying personas').refine(x => (x.platform === 'web' && !x.native && isHttpUrlWithoutCredentials(x.target)) || (x.platform === 'prototype' && PROTOTYPE_ID.test(x.target) && !x.accessibilityChecks && x.interactionMode === 'standard' && x.allowedCapabilities.length === 0), 'Rounds support web targets and imported prototypes (without axe scans)').refine(x => x.exercise === 'task', 'First-impression exercises are single sessions and are never pooled into rounds').refine(x => x.testEnvironment || x.allowedCapabilities.length === 0,
   'Capability overrides require testEnvironment: true')
   .refine(x => !x.personas || x.personas.length === x.participantCount,
     'personas length must equal participantCount');

@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { isInFocus, sessionInputSchema, type SessionInput } from '../config/schema.js';
+import { deviceLimitation, isInFocus, resolveDevice, sessionInputSchema, type SessionInput } from '../config/schema.js';
 import { decisionSchema, interpretationSchema, type Action, type ActionResult, type Continuation, type PriorHistory, type Interpretation, type JourneyStep, type ProductObservation, type RunResult, type SessionRecord } from './types.js';
 import { guardAction, isContactNavigation, safeLocation } from './safety.js';
 import { sessionReport } from './synthesis.js';
@@ -40,7 +40,11 @@ export class SessionOrchestrator {
   constructor(private readonly recorder: EvidenceRecorder, private readonly driverFactory: (input: SessionInput) => ProductDriver) {}
 
   async run(rawInput: unknown, provider: ReasoningProvider, externalSignal?: AbortSignal, onCreated?: (id: string) => void | Promise<void>, context?: { continuation: Continuation; priorHistory: PriorHistory[] }): Promise<RunResult> {
-    const input = sessionInputSchema.parse(rawInput);
+    const parsed = sessionInputSchema.parse(rawInput);
+    const { device, unavailable } = resolveDevice(parsed);
+    // A participant must not act as if on a device its screens do not show.
+    const { device: _requested, ...personaWithoutDevice } = parsed.persona;
+    const input: SessionInput = { ...parsed, viewport: parsed.platform === 'web' ? device : parsed.viewport, persona: unavailable ? personaWithoutDevice : parsed.persona };
     const { id, paths } = await this.recorder.create('session');
     await onCreated?.(id);
     const deadline = new AbortController();
@@ -49,8 +53,9 @@ export class SessionOrchestrator {
     const signal = AbortSignal.any([deadline.signal, windowClosed.signal, ...(externalSignal ? [externalSignal] : [])]);
     const driver = this.driverFactory(input);
     const record: SessionRecord = { id, kind: 'session', startedAt: new Date().toISOString(), finishedAt: '',
-      continuation: context?.continuation, input: { ...input, target: input.platform === 'web' ? safeLocation(input.target) : input.target }, provider: provider.name, status: 'incomplete',
+      continuation: context?.continuation, device, ...(unavailable ? { requestedDevice: unavailable } : {}), input: { ...input, target: input.platform === 'web' ? safeLocation(input.target) : input.target }, provider: provider.name, status: 'incomplete',
       reason: 'Session has not completed', actions: 0, journey: [], accessibility: [], warnings: [...(provider.limitations ?? []), ...(driver.limitations ?? [])] };
+    if (unavailable) record.warnings.push(deviceLimitation(parsed, device, unavailable));
     if (context) record.warnings.push('Continuation segment: browser cookies, storage, form values, scroll position and navigation history were reset. Prior actions were not replayed; this is not a new independent participant.');
     let interpretations: Interpretation[] = [];
     let stage = 'startup';

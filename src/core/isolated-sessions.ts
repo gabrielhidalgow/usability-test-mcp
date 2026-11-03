@@ -47,9 +47,9 @@ export async function combineSessions(recorder: EvidenceRecorder, sessionIds: st
     if (record.continuation) throw new IsolatedSessionError(`Session ${record.id} is a continuation segment; combine whole sessions only.`);
     if ((report.exercise ?? 'task') !== 'task') throw new IsolatedSessionError(`Session ${record.id} is a first-impression exercise, which is never pooled.`);
   }
-  // Different participants are the point; everything else about the task must match.
+  // Different participants and devices are the point; everything else about the task must match.
   for (const { report } of loaded.slice(1)) {
-    const differences = mismatches(loaded[0]!.report, report).filter(m => m !== 'different participant profiles');
+    const differences = mismatches(loaded[0]!.report, report).filter(m => m !== 'different participant profiles' && !m.startsWith('viewport '));
     if (differences.length) throw new IsolatedSessionError(`Sessions are not the same task (${differences.join('; ')}). Only identical tasks can be compared.`);
   }
   const { id, paths } = await recorder.create('round');

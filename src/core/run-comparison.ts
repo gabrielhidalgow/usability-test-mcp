@@ -114,7 +114,9 @@ export class RunComparisons {
 }
 
 function personaKey(report: UsabilityReport): string {
-  return JSON.stringify(report.sessions.filter(s => !s.continuation).map(s => s.persona.id ?? s.persona.context).sort());
+  // Older web reports have no per-session device; a design's device belongs to its frames, not the profile.
+  const device = (s: UsabilityReport['sessions'][number]) => (report.platform ?? 'web') === 'web' ? s.device ?? report.viewport ?? '' : '';
+  return JSON.stringify(report.sessions.filter(s => !s.continuation).map(s => `${s.persona.id ?? s.persona.context}|${device(s)}`).sort());
 }
 function origin(target: string): string { try { return new URL(target).origin; } catch { return target; } }
 export function mismatches(baseline: UsabilityReport, retest: UsabilityReport): string[] {

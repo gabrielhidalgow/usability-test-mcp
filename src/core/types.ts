@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { capabilitySchema, type Persona, type SessionInput } from '../config/schema.js';
+import { capabilitySchema, type Device, type Persona, type SessionInput } from '../config/schema.js';
 import { principleIdsSchema } from '../methodology/principles.js';
 
 export const categorySchema = z.enum(['navigation', 'comprehension', 'affordance', 'content', 'form',
@@ -88,7 +88,7 @@ export type Continuation = { previousSessionId: string; rootSessionId: string; p
 export type PriorHistory = { sessionId: string; steps: Pick<JourneyStep, 'step' | 'decision' | 'result'>[] };
 export type SessionRecord = {
   id: string; kind: 'session'; startedAt: string; finishedAt: string;
-  input: SessionInput; provider: string; status: SessionStatus; reason: string;
+  input: SessionInput; device?: Device; requestedDevice?: Device; provider: string; status: SessionStatus; reason: string;
   actions: number; journey: JourneyStep[]; initialObservation?: ProductObservation;
   accessibility: AccessibilityScan[]; warnings: string[];
   policyDiagnostics?: (PolicyDiagnostic & { step: number })[];
@@ -103,8 +103,8 @@ export type UsabilityReport = {
   focus?: SessionInput['focus'];
   targetLabel?: string;
   baselineComparison?: import('./run-comparison.js').BaselineComparison;
-  platform?: 'web' | 'native' | 'prototype'; viewport?: 'desktop' | 'mobile'; target: string; scenario: string; goal: string; disclaimer: string;
-  sessions: { id: string; persona: Persona; status: SessionStatus; reason: string;
+  platform?: 'web' | 'native' | 'prototype'; viewport?: Device | 'mixed'; target: string; scenario: string; goal: string; disclaimer: string;
+  sessions: { id: string; persona: Persona; status: SessionStatus; reason: string; device?: Device; requestedDevice?: Device;
     continuation?: Continuation; presentation?: 'visible' | 'background'; handoff?: SessionInput['handoff']; contextCheck?: SessionInput['contextCheck']; focusExit?: boolean; isolatedProcess?: boolean; actions: number; wrongTurns: number; backtracks: number; provider: string }[];
   participantRun?: { isolation: 'headless-process'; host: 'claude' | 'codex'; method: string; canary: { terms: string[]; passed: boolean }; startedAt: string; finishedAt: string; firstDecisionContext: string | null; completed: boolean };
   evaluation?: { by: 'coordinator'; recordedAt: string };

@@ -43,7 +43,7 @@ export function renderDetailedMarkdown(report: UsabilityReport, directory: strin
     lines.splice(2, 0, '**DEMO / TEST DOUBLE: these journeys exercise the fixture and are not AI usability research.**', '');
   }
   for (const s of report.sessions) lines.push(`| ${escape(s.persona.name)} | ${s.status} | ${s.actions} | ${s.wrongTurns} | ${s.backtracks} |`);
-  for (const s of report.sessions) lines.push('', `${escape(s.persona.name)} — ${escape(s.reason)} (provider: ${escape(s.provider)})`);
+  for (const s of report.sessions) lines.push('', `${escape(s.persona.name)} — ${escape(s.reason)} (${report.viewport === 'mixed' && s.device ? `device: ${s.device === 'mobile' ? 'phone' : 'desktop'}; ` : ''}provider: ${escape(s.provider)})`);
   for (const s of report.sessions) if (s.continuation) lines.push('', `Continuation of ${s.continuation.previousSessionId}. Browser state reset; previous actions were not replayed. This segment is not an independent participant.${s.continuation.uncertainAction ? ' The last action in the prior segment had an uncertain result.' : ''}`);
   if (report.comparison) {
     const comparison = report.comparison;

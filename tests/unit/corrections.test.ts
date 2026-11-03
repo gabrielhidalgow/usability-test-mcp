@@ -17,7 +17,7 @@ test('whole-round corrections archive child attempts, reject stale reviews and p
     const input = roundInputSchema.parse({ target: 'https://example.com/', scenario: 'Read product information', goal: 'Find a plan', participantCount: 3 });
     for (let i=0;i<3;i++) {
       const { id } = await recorder.create('session');
-      const { participantCount: _count, personaContext: _personaContext, personas: _personas, ...shared } = input;
+      const { participantCount: _count, personaContext: _personaContext, phoneParticipants: _phones, personas: _personas, ...shared } = input;
       const record: SessionRecord = { id, kind: 'session', input: sessionInputSchema.parse({ ...shared, persona: {name:'Same display name', context:`Perspective ${i}`} }), provider:'test-double', startedAt:'2026-01-01', finishedAt:'2026-01-01', status:'completed', reason:'Fixture', actions:0, accessibility:[], warnings:[], journey:[] };
       await recorder.checkpoint(record); const report = sessionReport(record, []); await recorder.finish(report); reports.push(report);
     }

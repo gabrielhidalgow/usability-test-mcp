@@ -24,7 +24,7 @@ usability_get_review -> usability_submit_review
 
 Each pause returns `nextTool` and a one-use `requestId`, so an action can never run twice. Keep going until `phase: "finished"` and, for rounds, until the review stage is `complete`. Starting a run is not finishing it.
 
-Quick tests use one participant, up to 12 actions, ten minutes and no axe scan unless asked. They need a goal and never invent one. `device: "mobile"` means a phone-sized Chromium window, not a native app or real Mobile Safari.
+Quick tests use one participant, up to 12 actions, ten minutes and no axe scan unless asked. They need a goal and never invent one. `device: "mobile"` means a phone-sized Chromium window, not a native app or real Mobile Safari. `device: "mixed"` needs at least two participants and puts the last one on a phone; with the isolated runner, give each run its own device and combine them. A mixed round's report shows each participant's device and warns that a problem on one device is not evidence about the other.
 
 ## Watching a test
 

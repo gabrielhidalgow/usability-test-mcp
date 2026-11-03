@@ -69,7 +69,7 @@ export function renderExecutiveMarkdown(report: UsabilityReport, directory: stri
   const selected = distinct.slice(0, 3);
   const lines = ['# Usability Test — Executive report', '',
     `**Task:** ${compact(report.goal, 220)}`, '',
-    `**Product:** ${compact(report.targetLabel ?? report.target, 160)} · **Date:** ${report.generatedAt.slice(0, 10)} · **Scope:** ${report.platform === 'native' ? 'native app (experimental)' : report.platform === 'prototype' ? 'static design prototype (e.g. Figma frames)' : report.viewport === 'mobile' ? 'mobile web' : report.viewport === 'desktop' ? 'desktop web' : 'web (device unspecified)'} · ${outcomes.length} synthetic participant(s).`, '',
+    `**Product:** ${compact(report.targetLabel ?? report.target, 160)} · **Date:** ${report.generatedAt.slice(0, 10)} · **Scope:** ${report.platform === 'native' ? 'native app (experimental)' : report.platform === 'prototype' ? 'static design prototype (e.g. Figma frames)' : report.viewport === 'mixed' ? 'desktop and mobile web' : report.viewport === 'mobile' ? 'mobile web' : report.viewport === 'desktop' ? 'desktop web' : 'web (device unspecified)'} · ${outcomes.length} synthetic participant(s).`, '',
     `**Audience:** ${compact([...new Set(outcomes.map(s => s.persona.context))].join('; '), 180)}`, '',
     '**Evidence from synthetic participants, not human research.** Completion and findings are model judgments.', ''];
   if (report.sessions.some(s => s.provider.includes('test-double'))) lines.push('**DEMO / TEST DOUBLE — fixture verification, not AI usability research.**', '');
@@ -97,7 +97,7 @@ export function renderExecutiveMarkdown(report: UsabilityReport, directory: stri
   }
   else lines.push('**Decision:** No evidence-linked fixes were recorded. This does not establish that the interface has no usability problems.', '');
   lines.push('| Participant | Outcome | Key observation |', '| --- | --- | --- |');
-  outcomes.slice(0, 5).forEach((s, i) => lines.push(`| P${i + 1} — ${compact(s.persona.name, 45)} | ${s.status} | ${compact(s.reason, 100)} |`));
+  outcomes.slice(0, 5).forEach((s, i) => lines.push(`| P${i + 1} — ${compact(s.persona.name, 45)}${report.viewport === 'mixed' && s.device ? ` (${s.device === 'mobile' ? 'phone' : 'desktop'})` : ''} | ${s.status} | ${compact(s.reason, 100)} |`));
   if (outcomes.length > 5) lines.push('', 'Additional participants are in the evidence appendix.');
   if (report.sessions.some(s => s.continuation)) lines.push('', 'A continuation has a reset browser and is not an independent participant. Each participant is counted once; the latest recorded segment supplies its outcome.');
   lines.push('', '## Recommended actions', '', 'Up to three, most serious first. Prefer the smallest change that removes the obstacle.', '');

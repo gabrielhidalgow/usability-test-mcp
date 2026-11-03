@@ -29,7 +29,9 @@ After the run, the chat marks each success criterion **observed**, **not observe
 
 ## Profiles and journeys
 
-Give each profile a stable `id` (for example `specifier` or `installer`) and each journey an ordered `personaIds` list. With one participant, the first assigned profile is used. A three-perspective comparison needs three suitable profiles on the same task. IDs must be unique; display names may repeat. Older multi-profile plans without assignments must be edited and approved again; the tool no longer guesses.
+Give each profile a stable `id` (for example `specifier` or `installer`) and each journey an ordered `personaIds` list. With one participant, the first assigned profile is used, or the one named by `options.personaId`. The clean-participant runner runs one participant at a time, so pass `personaId` on each run to cover every profile. A three-perspective comparison needs three suitable profiles on the same task. IDs must be unique; display names may repeat. Add `device: "mobile"` or `"desktop"` to a profile to put that participant on that device, so a web round can mix desktop and phone. A profile's device wins over `options.viewport`. Only set it when the owner says that device matters. Older multi-profile plans without assignments must be edited and approved again; the tool no longer guesses.
+
+Figma and native tests can only show what they have. Frames are never scaled to fake another device. A profile asking for a device the design has no frames for still runs, on the frames that exist: `usability_preview_project_run` returns a `deviceWarning` first, and the report states that device was not tested. To cover both, import desktop and mobile frames as two prototypes and run them separately.
 
 Do not put credentials in profiles; login is not automated.
 
@@ -69,7 +71,7 @@ Rerun the same task in a fresh context (the `retest-after-fixes` prompt, or `/us
 
 ## Run options
 
-Project runs accept `options` with `timeoutMs` (up to 600000), `maxActions`, `accessibilityChecks`, `viewport`, `interactionMode`, `presentation`, `contextCheck`, `handoff` and `rerun`:
+Project runs accept `options` with `timeoutMs` (up to 600000), `maxActions`, `accessibilityChecks`, `viewport`, `interactionMode`, `presentation`, `contextCheck`, `handoff`, `personaId` and `rerun`:
 
 ```json
 {

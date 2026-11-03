@@ -28,7 +28,7 @@ export function sessionReport(session: SessionRecord, interpretations: Interpret
     id: session.id, kind: 'session', synthetic: true, generatedAt: new Date().toISOString(),
     platform: session.input.platform, viewport: session.input.platform === 'web' ? session.input.viewport : undefined, target: session.input.target, scenario: session.input.scenario, goal: session.input.goal, disclaimer: DISCLAIMER,
     methodologyVersion: METHODOLOGY_VERSION, exercise: session.input.exercise ?? 'task', focus: session.input.focus, targetLabel: session.targetLabel,
-    sessions: [{ id: session.id, continuation: session.continuation, presentation: session.input.presentation, handoff: session.input.handoff, contextCheck: session.input.contextCheck, focusExit: session.focusExit, persona: session.input.persona, status: session.status, reason: session.reason,
+    sessions: [{ id: session.id, device: session.device, requestedDevice: session.requestedDevice, continuation: session.continuation, presentation: session.input.presentation, handoff: session.input.handoff, contextCheck: session.input.contextCheck, focusExit: session.focusExit, persona: session.input.persona, status: session.status, reason: session.reason,
       actions: session.actions, wrongTurns: session.journey.filter(s => s.decision.behavior === 'wrong-turn').length,
       backtracks: session.journey.filter(s => s.decision.selectedAction.type === 'back').length, provider: session.provider }],
     policyDiagnostics: (session.policyDiagnostics ?? []).map(d => ({ ...d, sessionId: session.id })),
@@ -68,11 +68,13 @@ export function synthesizeReports(reports: UsabilityReport[], id: string): Usabi
   const findings = [...clusters.values()].sort((a, b) => rank[a.severity] - rank[b.severity] ||
     new Set(b.evidence.map(e => e.sessionId)).size - new Set(a.evidence.map(e => e.sessionId)).size);
   findings.forEach((f, i) => { f.id = `U-${String(i + 1).padStart(3, '0')}`; });
-  return { ...first, id, kind: 'round', generatedAt: new Date().toISOString(),
+  const mixed = new Set(reports.map(r => r.viewport)).size > 1;
+  return { ...first, id, kind: 'round', generatedAt: new Date().toISOString(), ...(mixed ? { viewport: 'mixed' as const } : {}),
     sessions: reports.flatMap(r => r.sessions), findings,
     policyDiagnostics: reports.flatMap(r => r.policyDiagnostics ?? []),
     accessibility: reports.flatMap(r => r.accessibility), journeys: reports.flatMap(r => r.journeys),
     limitations: [...new Set(reports.flatMap(r => r.limitations)),
+      ...(mixed ? ['Participants used different devices. A problem seen on one device is not evidence about the other, and a single participant on a device is a qualitative signal only.'] : []),
       'Recurrence is qualitative, not statistically significant. Clustering matches category and normalized title; related findings with different titles remain separate.'],
   };
 }

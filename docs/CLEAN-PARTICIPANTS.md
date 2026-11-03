@@ -14,7 +14,7 @@ So each participant runs as **its own headless process**, for every kind of targ
 - **Canary:** the isolated participant is asked whether its instructions, memory, files or loaded context mention the product under test (terms taken from the URL, prototype or plan name, plus any `--terms`), or contain project material. Anything found stops the run and names the source. A canary is a self-report: it reduces prior knowledge but cannot prove it is absent. General knowledge of well-known brands is not checked.
 - **One at a time:** a lock file (`<artifacts>/active-run.json`) refuses a second participant while one runs. Stale locks from dead processes are cleaned up.
 - **Exact IDs:** the start command carries the project, journey or prototype IDs created in your chat. The runner forces one participant and a first-visit declaration, and never edits the plan.
-- **No self-evaluation:** the participant submits no findings. Your chat evaluates afterwards with `usability_review_session` (one session) or `usability_combine_sessions` (several runs of the same task, which become a normal comparison round with its review stages).
+- **No self-evaluation:** the participant submits no findings. Your chat evaluates afterwards with `usability_review_session` (one session) or `usability_combine_sessions` (several runs of the same task, which become a normal comparison round with its review stages). Runs may differ by participant and by device, but not by task. On a project, pass `options.personaId` on each run so every assigned profile runs.
 
 Reports say that each participant ran as its own headless process and passed a product-knowledge check.
 

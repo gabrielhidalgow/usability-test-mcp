@@ -78,6 +78,8 @@ test('runner forces one clean first-visit participant and reads canary replies s
   assert.deepEqual(prepared.arguments.options.contextCheck, { mode: 'first-visit', isolation: 'host-reported fresh', exposure: [] });
   assert.throws(() => prepareStart({ tool: 'usability_quick_test', arguments: { contextCheck: { mode: 'informed-walkthrough', isolation: 'shared', exposure: [] } } }), /first-visit/);
   assert.throws(() => prepareStart({ tool: 'usability_get_report', arguments: {} }), /--start/);
+  assert.equal(prepareStart({ tool: 'usability_run_project', arguments: { projectId: 'project-x', journeyId: 'j', options: { personaId: 'phone-user' } } }).arguments.options.personaId, 'phone-user');
+  assert.throws(() => prepareStart({ tool: 'usability_quick_test', arguments: { device: 'mixed' } }), /its own device/);
   const { participantPrompt } = await import('../../bin/participant.mjs');
   assert.match(participantPrompt(prepareStart({ tool: 'usability_test_prototype', arguments: { prototypeId: 'prototype-x', goal: 'g', contextCheck: { mode: 'first-visit', isolation: 'host-reported fresh', exposure: [] } } })), /static design: nothing you tap/);
   assert.match(participantPrompt(prepareStart({ tool: 'usability_quick_test', arguments: { target: 'https://x.test', goal: 'g' } })), /Never fill in forms/);

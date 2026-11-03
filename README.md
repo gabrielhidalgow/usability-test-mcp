@@ -134,7 +134,7 @@ Your chat is the coordinator: it sets up the test and evaluates the evidence aft
 
 <img src="docs/assets/demo-figma.png" alt="A Figma flow tested one frame at a time, with the participant's taps marked on the buttons" width="100%">
 
-You can also narrow a test to one feature or page (**focus areas**), compare three participants, save a plan and rerun it, or retest after a fix. See [docs/PROJECTS.md](docs/PROJECTS.md).
+You can also narrow a test to one feature or page (**focus areas**), compare three participants, put one on a phone in the same round, save a plan and rerun it, or retest after a fix. See [docs/PROJECTS.md](docs/PROJECTS.md).
 
 ## The method
 

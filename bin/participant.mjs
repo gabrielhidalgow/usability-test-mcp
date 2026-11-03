@@ -19,7 +19,9 @@ export function prepareStart(start) {
   if (!start || !START_TOOLS.includes(start.tool) || typeof start.arguments !== 'object') throw new ParticipantError(`--start must be {"tool": one of ${START_TOOLS.join(', ')}, "arguments": {...}}.`);
   const args = structuredClone(start.arguments);
   if (start.tool === 'usability_run_project') { args.participantCount = 1; args.options = { ...args.options, contextCheck: args.options?.contextCheck ?? FIRST_VISIT }; }
-  else { if (start.tool !== 'usability_run_native') args.participantCount = 1; args.contextCheck = args.contextCheck ?? FIRST_VISIT; }
+  else {
+    if (start.tool === 'usability_quick_test' && args.device === 'mixed') throw new ParticipantError('The participant runner runs one participant at a time. Give each run its own device ("desktop" or "mobile"), then combine them.');
+    if (start.tool !== 'usability_run_native') args.participantCount = 1; args.contextCheck = args.contextCheck ?? FIRST_VISIT; }
   const check = start.tool === 'usability_run_project' ? args.options.contextCheck : args.contextCheck;
   if (check.mode !== 'first-visit') throw new ParticipantError('The participant runner only runs clean first-visit tests. Run informed walkthroughs in the chat instead.');
   return { tool: start.tool, arguments: args };

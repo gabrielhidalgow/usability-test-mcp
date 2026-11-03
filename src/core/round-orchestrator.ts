@@ -12,7 +12,7 @@ export class RoundOrchestrator {
     const input = roundInputSchema.parse(rawInput);
     const { id, paths } = await this.recorder.create('round');
     await onCreated?.(id);
-    const { personas: supplied, participantCount, personaContext, rerun: _rerun, ...shared } = input;
+    const { personas: supplied, participantCount, personaContext, phoneParticipants, rerun: _rerun, ...shared } = input;
     const variations = [
       { technicalConfidence: 'average', constraints: ['using the product for the first time', 'limited time to scan the interface'] },
       { technicalConfidence: 'low', constraints: ['using the product for the first time', 'unfamiliar with this product category'] },
@@ -22,6 +22,7 @@ export class RoundOrchestrator {
     ];
     const personas = supplied ?? Array.from({ length: participantCount }, (_, i) => personaSchema.parse({
       name: `Participant ${i + 1}`, context: personaContext, productKnowledge: i === 2 ? 'some' : 'none', basis: 'assumption', informationNeeds: [i === 0 ? 'A concise explanation of available choices' : i === 1 ? 'Plain-language explanations of unfamiliar terms' : 'Enough detail to compare choices'], ...variations[i],
+      ...(i >= participantCount - phoneParticipants ? { device: 'mobile' } : {}),
     }));
     const reports: UsabilityReport[] = [];
     await this.recorder.json(paths.journey, { id, kind: 'round', input, sessionIds: [], status: 'running' });

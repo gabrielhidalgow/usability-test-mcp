@@ -65,8 +65,9 @@ test('journeys select stable profile IDs, not names or array position; ambiguous
     const run = projectRun(approved, 'data-sheet', 1);
     assert.equal(run.kind, 'session');
     if (run.kind === 'session') assert.equal(run.input.persona.id, 'installer');
-    assert.deepEqual(run.assignment.participants, [{ id: 'installer', name: 'Visitor' }]);
+    assert.deepEqual(run.assignment.participants, [{ id: 'installer', name: 'Visitor', device: 'desktop' }]);
     assert.throws(() => projectRun(approved, 'data-sheet', 2), /assigned persona/);
+    assert.throws(() => projectRun(approved, 'data-sheet', 1, { personaId: 'specifier' }), /does not assign/);
     await assert.rejects(store.save({ ...plan, journeys: [{ ...plan.journeys[0], personaIds: ['missing'] }] }));
     await assert.rejects(store.save({ ...plan, personas: [plan.personas[0], plan.personas[0]] }));
     await assert.rejects(store.save({ ...plan, journeys: [{ ...plan.journeys[0], personaIds: ['installer', 'installer'] }] }));

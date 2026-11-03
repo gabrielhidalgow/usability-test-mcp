@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { discoveryIdSchema, focusSchema, focusStartUrl, PROTOTYPE_ID, personaSchema, sessionBaseSchema, sessionInputSchema, roundInputSchema, isHttpUrlWithoutCredentials } from '../config/schema.js';
+import { deviceLimitation, discoveryIdSchema, focusSchema, focusStartUrl, PROTOTYPE_ID, personaSchema, resolveDevice, sessionBaseSchema, sessionInputSchema, roundInputSchema, isHttpUrlWithoutCredentials, type Device } from '../config/schema.js';
 import { EvidenceRecorder } from '../evidence/recorder.js';
 
 const answer = z.string().trim().min(1).max(2000);
@@ -73,9 +73,10 @@ export class ProjectProfiles {
     return profile;
   }
 }
-export const projectRunOptionsSchema = sessionBaseSchema.pick({ handoff: true, contextCheck: true, rerun: true, presentation: true, timeoutMs: true, maxActions: true, accessibilityChecks: true, viewport: true, interactionMode: true }).partial().extend({ startingStateConfirmed: z.boolean().optional() });
-export function projectRun(profile: ProjectProfile, journeyId: string, participantCount: number, options: unknown = {}) {
-  const { startingStateConfirmed, ...settings } = projectRunOptionsSchema.parse(options);
+export const projectRunOptionsSchema = sessionBaseSchema.pick({ handoff: true, contextCheck: true, rerun: true, presentation: true, timeoutMs: true, maxActions: true, accessibilityChecks: true, viewport: true, interactionMode: true }).partial().extend({ startingStateConfirmed: z.boolean().optional(), personaId: z.string().regex(/^[a-z0-9-]{1,60}$/).optional() });
+/** designDevice is the device a prototype's frames were imported for. */
+export function projectRun(profile: ProjectProfile, journeyId: string, participantCount: number, options: unknown = {}, designDevice?: Device) {
+  const { startingStateConfirmed, personaId, ...settings } = projectRunOptionsSchema.parse(options);
   if (!profile.approvedAt) throw new Error('Review and approve this draft plan before running it.');
   const journey = profile.plan.journeys.find(j => j.id === journeyId);
   if (!journey) throw new Error('Choose a journey ID from the saved plan.');
@@ -88,12 +89,19 @@ export function projectRun(profile: ProjectProfile, journeyId: string, participa
     : profile.plan.personas.length === 1 ? profile.plan.personas : undefined;
   if (!assigned) throw new Error('This journey has no participant assignment. Save and approve a new draft with stable persona IDs and journey personaIds; no profile was chosen automatically.');
   if (participantCount > assigned.length) throw new Error('This journey needs one assigned persona per requested participant.');
-  const selected = assigned.slice(0, participantCount);
-  const assignment = { journeyId, focusArea: journey.focusAreaId, participants: selected.map(p => ({ id: p.id, name: p.name })) };
+  if (personaId && participantCount !== 1) throw new Error('personaId selects one profile; run it with one participant.');
+  const chosen = personaId ? assigned.find(p => p.id === personaId) : undefined;
+  if (personaId && !chosen) throw new Error('This journey does not assign that profile. Choose one of its personaIds.');
+  const selected = chosen ? [chosen] : assigned.slice(0, participantCount);
+  const platform = profile.plan.platform ?? 'web';
+  const viewport = platform === 'prototype' ? designDevice ?? settings.viewport ?? 'desktop' : settings.viewport ?? 'desktop';
+  const assignment = { journeyId, focusArea: journey.focusAreaId, participants: selected.map(p => {
+    const { device, unavailable } = resolveDevice({ platform, viewport, persona: p });
+    return { id: p.id, name: p.name, device, ...(unavailable ? { deviceWarning: deviceLimitation({ platform, persona: p }, device, unavailable) } : {}) };
+  }) };
   // One focus area per journey. Participants start on its page but never see its boundary.
   const focus = journey.focusAreaId ? profile.plan.focusAreas?.find(f => f.id === journey.focusAreaId) : undefined;
-  const platform = profile.plan.platform ?? 'web';
-  const task = { ...settings, ...(platform === 'native' ? { platform: 'native', native: profile.plan.native, testEnvironment: true, accessibilityChecks: false } : platform === 'prototype' ? { platform: 'prototype', accessibilityChecks: false, interactionMode: 'standard' } : {}),
+  const task = { ...settings, viewport, ...(platform === 'native' ? { platform: 'native', native: profile.plan.native, testEnvironment: true, accessibilityChecks: false } : platform === 'prototype' ? { platform: 'prototype', accessibilityChecks: false, interactionMode: 'standard' } : {}),
     ...(focus ? { focus } : {}), target: platform === 'web' ? focusStartUrl(profile.plan.target, focus) : profile.plan.target, scenario: journey.scenario, goal: journey.goal };
   return participantCount === 1
     ? { kind: 'session' as const, assignment, input: sessionInputSchema.parse({ ...task, persona: selected[0] }) }
